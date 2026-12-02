@@ -1,0 +1,271 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrgType {
+  COLLEGE
+  COMPANY
+}
+
+enum UserRole {
+  STUDENT
+  FACULTY
+  RECRUITER
+  ADMIN
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum AssessmentType {
+  EXAM
+  CONTEST
+  RECRUITMENT
+}
+
+enum TabSwitchPolicy {
+  WARN_AND_LOG
+  STRIKE_LIMIT
+  AUTO_SUBMIT_IMMEDIATE
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  AUTO_SUBMITTED_VIOLATION
+  EXPIRED
+}
+
+enum ProgrammingLanguage {
+  PYTHON
+  JAVA
+  C
+  CPP
+  SQL
+}
+
+enum Verdict {
+  PENDING
+  RUNNING
+  ACCEPTED
+  WA
+  TLE
+  RE
+  CE
+}
+
+enum SecurityEventType {
+  TAB_SWITCH
+  WINDOW_BLUR
+  FULLSCREEN_EXIT
+  EXTERNAL_PASTE
+  BURST_INPUT
+  DEVTOOLS_ATTEMPT
+}
+
+enum SecurityAction {
+  WARNED
+  RECORDED
+  AUTO_SUBMITTED
+  BLOCKED
+  FLAGGED
+}
+
+enum SimilarityStatus {
+  FLAGGED
+  CONFIRMED
+  DISMISSED
+}
+
+model Organization {
+  id          String       @id @default(uuid())
+  name        String
+  type        OrgType
+  createdAt   DateTime     @default(now()) @map("created_at")
+  users       User[]
+  problems    Problem[]
+  assessments Assessment[]
+
+  @@map("organizations")
+}
+
+model User {
+  id                 String              @id @default(uuid())
+  orgId              String?             @map("org_id")
+  name               String
+  email              String              @unique
+  passwordHash       String              @map("password_hash")
+  role               UserRole            @default(STUDENT)
+  streakCount        Int                 @default(0) @map("streak_count")
+  rating             Int                 @default(1200)
+  createdAt          DateTime            @default(now()) @map("created_at")
+  organization       Organization?       @relation(fields: [orgId], references: [id])
+  createdProblems    Problem[]           @relation("ProblemCreator")
+  createdAssessments Assessment[]        @relation("AssessmentCreator")
+  attempts           AssessmentAttempt[]
+  submissions        Submission[]
+
+  @@index([orgId, role])
+  @@map("users")
+}
+
+model Problem {
+  id                 String              @id @default(uuid())
+  orgId              String?             @map("org_id")
+  createdBy          String              @map("created_by")
+  title              String
+  slug               String              @unique
+  descriptionMd      String              @map("description_md")
+  difficulty         Difficulty
+  topics             String[]
+  starterCodeJson    Json                @map("starter_code_json")
+  sqlSeedScript      String?             @map("sql_seed_script")
+  timeLimitMs        Int                 @default(2000) @map("time_limit_ms")
+  memoryLimitKb      Int                 @default(262144) @map("memory_limit_kb")
+  isPublic           Boolean             @default(true) @map("is_public")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  organization       Organization?       @relation(fields: [orgId], references: [id])
+  creator            User                @relation("ProblemCreator", fields: [createdBy], references: [id])
+  testCases          TestCase[]
+  assessmentProblems AssessmentProblem[]
+  submissions        Submission[]
+  similarityReports  SimilarityReport[]
+
+  @@index([difficulty, isPublic])
+  @@map("problems")
+}
+
+model TestCase {
+  id             String  @id @default(uuid())
+  problemId      String  @map("problem_id")
+  input          String
+  expectedOutput String  @map("expected_output")
+  isHidden       Boolean @default(false) @map("is_hidden")
+  marksWeight    Int     @default(10) @map("marks_weight")
+  problem        Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@index([problemId, isHidden])
+  @@map("test_cases")
+}
+
+model Assessment {
+  id                 String              @id @default(uuid())
+  orgId              String?             @map("org_id")
+  createdBy          String              @map("created_by")
+  type               AssessmentType
+  title              String
+  startTime          DateTime            @map("start_time")
+  endTime            DateTime            @map("end_time")
+  durationMins       Int                 @map("duration_mins")
+  randomizeOrder     Boolean             @default(false) @map("randomize_order")
+  tabSwitchPolicy    TabSwitchPolicy     @default(WARN_AND_LOG) @map("tab_switch_policy")
+  maxStrikes         Int                 @default(3) @map("max_strikes")
+  blockExternalPaste Boolean             @default(true) @map("block_external_paste")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  organization       Organization?       @relation(fields: [orgId], references: [id])
+  creator            User                @relation("AssessmentCreator", fields: [createdBy], references: [id])
+  problems           AssessmentProblem[]
+  attempts           AssessmentAttempt[]
+  similarityReports  SimilarityReport[]
+
+  @@index([orgId, type])
+  @@map("assessments")
+}
+
+model AssessmentProblem {
+  assessmentId String     @map("assessment_id")
+  problemId    String     @map("problem_id")
+  maxMarks     Int        @default(100) @map("max_marks")
+  orderIndex   Int        @map("order_index")
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  problem      Problem    @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@id([assessmentId, problemId])
+  @@map("assessment_problems")
+}
+
+model AssessmentAttempt {
+  id                 String          @id @default(uuid())
+  assessmentId       String          @map("assessment_id")
+  userId             String          @map("user_id")
+  activeSessionToken String?         @map("active_session_token")
+  startedAt          DateTime        @default(now()) @map("started_at")
+  submittedAt        DateTime?       @map("submitted_at")
+  status             AttemptStatus   @default(IN_PROGRESS)
+  terminationReason  String?         @map("termination_reason")
+  violationCount     Int             @default(0) @map("violation_count")
+  draftCodeJson      Json?           @map("draft_code_json")
+  totalScore         Float           @default(0) @map("total_score")
+  assessment         Assessment      @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  submissions        Submission[]
+  securityEvents     SecurityEvent[]
+
+  @@unique([assessmentId, userId])
+  @@map("assessment_attempts")
+}
+
+model Submission {
+  id                 String              @id @default(uuid())
+  userId             String              @map("user_id")
+  problemId          String              @map("problem_id")
+  attemptId          String?             @map("attempt_id")
+  language           ProgrammingLanguage
+  sourceCode         String              @map("source_code")
+  verdict            Verdict             @default(PENDING)
+  runtimeMs          Int?                @map("runtime_ms")
+  memoryKb           Int?                @map("memory_kb")
+  passedCount        Int                 @default(0) @map("passed_count")
+  totalCount         Int                 @default(0) @map("total_count")
+  score              Float               @default(0)
+  createdAt          DateTime            @default(now()) @map("created_at")
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problem            Problem             @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  attempt            AssessmentAttempt?  @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+  similarityAsA      SimilarityReport[]  @relation("SimilaritySubmissionA")
+  similarityAsB      SimilarityReport[]  @relation("SimilaritySubmissionB")
+
+  @@index([userId, problemId])
+  @@index([attemptId])
+  @@map("submissions")
+}
+
+model SecurityEvent {
+  id              String            @id @default(uuid())
+  attemptId       String            @map("attempt_id")
+  eventType       SecurityEventType @map("event_type")
+  actionTaken     SecurityAction    @map("action_taken")
+  metadataJson    Json?             @map("metadata_json")
+  serverTimestamp DateTime          @default(now()) @map("server_timestamp")
+  attempt         AssessmentAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@index([attemptId])
+  @@map("security_events")
+}
+
+model SimilarityReport {
+  id            String           @id @default(uuid())
+  assessmentId  String           @map("assessment_id")
+  problemId     String           @map("problem_id")
+  submissionAId String           @map("submission_a_id")
+  submissionBId String           @map("submission_b_id")
+  tokenScore    Float            @map("token_score")
+  astScore      Float            @map("ast_score")
+  combinedScore Float            @map("combined_score")
+  status        SimilarityStatus @default(FLAGGED)
+  assessment    Assessment       @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  problem       Problem          @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  submissionA   Submission       @relation("SimilaritySubmissionA", fields: [submissionAId], references: [id], onDelete: Cascade)
+  submissionB   Submission       @relation("SimilaritySubmissionB", fields: [submissionBId], references: [id], onDelete: Cascade)
+
+  @@index([assessmentId, problemId])
+  @@map("similarity_reports")
+}
