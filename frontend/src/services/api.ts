@@ -3,6 +3,16 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 const ACCESS_KEY = 'codearena_access_token';
 const REFRESH_KEY = 'codearena_refresh_token';
 
+function resolveApiOrigin(): string {
+  const raw = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
+  if (!raw) return '';
+  const withScheme = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  return withScheme.replace(/\/+$/, '');
+}
+
+export const API_ORIGIN = resolveApiOrigin();
+export const API_BASE_URL = API_ORIGIN ? `${API_ORIGIN}/api` : '/api';
+
 export const tokenStorage = {
   getAccess: () => localStorage.getItem(ACCESS_KEY),
   getRefresh: () => localStorage.getItem(REFRESH_KEY),
@@ -17,7 +27,7 @@ export const tokenStorage = {
 };
 
 export const api = axios.create({
-  baseURL: '/api',
+  baseURL: API_BASE_URL,
   headers: { 'Content-Type': 'application/json' },
 });
 
@@ -47,7 +57,7 @@ api.interceptors.response.use(
       original._retry = true;
       try {
         const { data } = await axios.post<{ accessToken: string; refreshToken: string }>(
-          '/api/auth/refresh',
+          `${API_BASE_URL}/auth/refresh`,
           { refreshToken }
         );
         tokenStorage.setTokens(data.accessToken, data.refreshToken);

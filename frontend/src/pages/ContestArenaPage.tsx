@@ -5,7 +5,7 @@ import { Award, Code2, Medal, Printer, Radio, Trophy } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { ThemeBackground } from '../components/ThemeBackground';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../services/api';
+import { api, API_ORIGIN } from '../services/api';
 import { ContestCertificate, ContestLeaderboardPayload } from '../types/contest';
 
 export function ContestArenaPage() {
@@ -22,7 +22,7 @@ export function ContestArenaPage() {
       .then((res) => setData(res.data))
       .catch(() => setError('Could not load contest scoreboard.'));
 
-    const socket = io({ path: '/socket.io' });
+    const socket = io(API_ORIGIN || undefined, { path: '/socket.io' });
     socket.emit('join:contest', id);
     socket.on('contest:leaderboard', (payload: ContestLeaderboardPayload) => {
       if (payload.contest.id === id) {

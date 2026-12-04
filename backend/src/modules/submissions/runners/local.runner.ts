@@ -96,7 +96,7 @@ export async function executeLocally(req: ExecutionRequest): Promise<ExecutionRe
       const srcFile = path.join(workDir, 'Main.java');
       await fs.writeFile(srcFile, req.sourceCode, 'utf8');
       try {
-        const compile = await runProcess('javac', [srcFile], workDir, '', 10000);
+        const compile = await runProcess('javac', ['-J-Xmx128m', srcFile], workDir, '', 15000);
         if (compile.exitCode !== 0) {
           return {
             verdict: 'CE',
@@ -118,7 +118,7 @@ export async function executeLocally(req: ExecutionRequest): Promise<ExecutionRe
         };
       }
       runCmd = 'java';
-      runArgs = ['-cp', workDir, 'Main'];
+      runArgs = ['-Xmx128m', '-cp', workDir, 'Main'];
     } else {
       return {
         verdict: 'CE',

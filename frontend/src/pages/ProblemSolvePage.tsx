@@ -6,7 +6,7 @@ import { Play, Send, CheckCircle2, XCircle, Clock, Terminal } from 'lucide-react
 import { Navbar } from '../components/Navbar';
 import { ThemeBackground } from '../components/ThemeBackground';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../services/api';
+import { api, API_ORIGIN } from '../services/api';
 import {
   ProblemDetail,
   ProgrammingLanguage,
@@ -85,7 +85,7 @@ export function ProblemSolvePage() {
 
   useEffect(() => {
     if (!user || !problem) return;
-    const socket = io({ path: '/socket.io' });
+    const socket = io(API_ORIGIN || undefined, { path: '/socket.io' });
     socket.emit('join:user', user.id);
 
     socket.on(

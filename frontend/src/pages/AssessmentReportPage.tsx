@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Download, GitCompare, ShieldAlert } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { ThemeBackground } from '../components/ThemeBackground';
-import { api, tokenStorage } from '../services/api';
+import { api, API_BASE_URL, tokenStorage } from '../services/api';
 import { AssessmentReportData } from '../types/assessment';
 
 export function AssessmentReportPage() {
@@ -22,7 +22,7 @@ export function AssessmentReportPage() {
 
   const handleDownloadCsv = async () => {
     if (!id || !report) return;
-    const res = await fetch(`/api/assessments/${id}/export`, {
+    const res = await fetch(`${API_BASE_URL}/assessments/${id}/export`, {
       headers: { Authorization: `Bearer ${tokenStorage.getAccess() ?? ''}` },
     });
     const blob = await res.blob();
