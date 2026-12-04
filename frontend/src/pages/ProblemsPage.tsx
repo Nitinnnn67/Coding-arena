@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Code2, Database, Plus, Search } from 'lucide-react';
+import { CheckCircle2, Code2, Database, Plus, Search, Sparkles } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { ThemeBackground } from '../components/ThemeBackground';
 import { useAuth } from '../context/AuthContext';
@@ -21,8 +21,16 @@ export function ProblemsPage() {
   const [difficulty, setDifficulty] = useState<'' | Difficulty>('');
   const [topic, setTopic] = useState('');
   const [error, setError] = useState('');
+  const [daily, setDaily] = useState<{ title: string; slug: string; difficulty: Difficulty; solved: boolean } | null>(null);
 
   const canCreate = user && ['FACULTY', 'RECRUITER', 'ADMIN'].includes(user.role);
+
+  useEffect(() => {
+    api
+      .get<{ daily: { title: string; slug: string; difficulty: Difficulty; solved: boolean } | null }>('/practice/daily')
+      .then(({ data }) => setDaily(data.daily))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     setLoading(true);
@@ -61,6 +69,24 @@ export function ProblemsPage() {
             </Link>
           )}
         </div>
+
+        {daily && (
+          <Link
+            to={`/problems/${daily.slug}`}
+            className="glass-card mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4"
+          >
+            <div className="flex items-center gap-3">
+              <Sparkles className="h-5 w-5 text-amber-300" />
+              <div>
+                <div className="text-xs font-semibold text-amber-200">Daily Challenge</div>
+                <div className="text-sm font-bold text-white">{daily.title}</div>
+              </div>
+            </div>
+            <span className="glass-pill rounded-full px-3 py-1 text-xs font-semibold text-amber-200">
+              {daily.solved ? 'Solved Today' : `Solve (${daily.difficulty})`}
+            </span>
+          </Link>
+        )}
 
         <div className="glass-card mt-6 flex flex-wrap items-center gap-3 rounded-2xl p-4">
           <div className="relative min-w-[220px] flex-1">

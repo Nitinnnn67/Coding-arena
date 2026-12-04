@@ -9,26 +9,31 @@ const modules = [
     title: 'Practice & DSA',
     desc: 'Arrays, Trees, Graphs, and DP across Python, Java, C, C++, and SQL.',
     icon: Code2,
+    href: '/problems',
   },
   {
     title: 'Secure Examinations',
     desc: 'Configurable proctoring: first-violation warnings, full logs & optional auto-submit.',
     icon: ShieldAlert,
+    href: '/assessments',
   },
   {
     title: 'Live Competitions',
     desc: 'College & intercollege contests with real-time Socket.IO leaderboards.',
     icon: Trophy,
+    href: '/contests',
   },
   {
     title: 'Campus Recruitment',
     desc: 'Company assessments, invite links, candidate comparison & shortlisting.',
     icon: Briefcase,
+    href: '/assessments',
   },
   {
     title: 'AI & AST Similarity',
     desc: 'Tree-sitter structural similarity engine & verified AI question generator.',
     icon: Sparkles,
+    href: '/assessments',
   },
 ];
 
@@ -80,14 +85,18 @@ export function LandingPage() {
         </div>
 
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {modules.map(({ title, desc, icon: Icon }) => (
-            <div key={title} className="glass-card group rounded-2xl p-6 transition duration-300">
+          {modules.map(({ title, desc, icon: Icon, href }) => (
+            <Link
+              key={title}
+              to={href}
+              className="glass-card group block rounded-2xl p-6 transition duration-300"
+            >
               <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-amber-300 transition group-hover:border-amber-400/35 group-hover:bg-amber-500/10">
                 <Icon className="h-5 w-5" />
               </div>
               <h2 className="mt-4 text-lg font-semibold text-zinc-100">{title}</h2>
               <p className="mt-1.5 text-sm leading-relaxed text-zinc-400">{desc}</p>
-            </div>
+            </Link>
           ))}
         </div>
       </main>

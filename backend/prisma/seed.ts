@@ -126,7 +126,63 @@ async function main() {
     });
   }
 
-  console.log('Seed completed: users + Two Sum + SQL starter problems created.');
+  const twoSumProblem = await prisma.problem.findUnique({ where: { slug: 'two-sum-stdin' } });
+  const existingExam = await prisma.assessment.findFirst({
+    where: { title: 'Sample DSA Lab Assessment' },
+  });
+  if (twoSumProblem && !existingExam) {
+    const now = new Date();
+    const nextWeek = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    await prisma.assessment.create({
+      data: {
+        title: 'Sample DSA Lab Assessment',
+        type: 'EXAM',
+        startTime: now,
+        endTime: nextWeek,
+        durationMins: 45,
+        randomizeOrder: true,
+        tabSwitchPolicy: 'WARN_AND_LOG',
+        maxStrikes: 3,
+        blockExternalPaste: true,
+        orgId: college.id,
+        createdBy: faculty.id,
+        problems: {
+          create: [{ problemId: twoSumProblem.id, maxMarks: 100, orderIndex: 0 }],
+        },
+      },
+    });
+  }
+
+  const existingContest = await prisma.assessment.findFirst({
+    where: { title: 'CodeArena Intercollege Spring Contest' },
+  });
+  if (twoSumProblem && !existingContest) {
+    const now = new Date();
+    const nextWeek = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    await prisma.assessment.create({
+      data: {
+        title: 'CodeArena Intercollege Spring Contest',
+        type: 'CONTEST',
+        startTime: now,
+        endTime: nextWeek,
+        durationMins: 90,
+        randomizeOrder: false,
+        tabSwitchPolicy: 'WARN_AND_LOG',
+        maxStrikes: 5,
+        blockExternalPaste: false,
+        isIntercollege: true,
+        teamMode: true,
+        maxTeamSize: 3,
+        orgId: college.id,
+        createdBy: faculty.id,
+        problems: {
+          create: [{ problemId: twoSumProblem.id, maxMarks: 100, orderIndex: 0 }],
+        },
+      },
+    });
+  }
+
+  console.log('Seed completed: users + Two Sum + SQL + sample exam + contest created.');
 }
 
 main()

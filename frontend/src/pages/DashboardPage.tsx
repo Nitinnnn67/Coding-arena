@@ -8,23 +8,27 @@ import { UserRole } from '../types/auth';
 const roleActions: Record<UserRole, Array<{ title: string; desc: string; tag: string; href?: string }>> = {
   STUDENT: [
     { title: 'DSA Practice Arena', desc: 'Solve Arrays, Strings, Trees, Graphs, DP & SQL problems.', tag: 'Open Arena', href: '/problems' },
-    { title: 'Upcoming Exams & Contests', desc: 'Attempt timed college exams with configurable proctoring.', tag: 'Next: Priority 4' },
-    { title: 'Submission History', desc: 'Review verdicts, runtime, memory & code feedback.', tag: 'Open Problems', href: '/problems' },
+    { title: 'Secure Exams & Assessments', desc: 'Attempt timed college exams with configurable proctoring.', tag: 'Open Exams', href: '/assessments' },
+    { title: 'Coding Competitions', desc: 'Join live college & intercollege contests with real-time scoreboards.', tag: 'Open Contests', href: '/contests' },
+    { title: 'Leaderboards & Streaks', desc: 'Track your daily challenge streak and college ranking.', tag: 'View Rankings', href: '/leaderboard' },
+    { title: 'My Profile', desc: 'Update your bio, branch, GitHub link, college & password.', tag: 'Edit Profile', href: '/profile' },
   ],
   FACULTY: [
     { title: 'Problem Bank Manager', desc: 'Create DSA/SQL problems with sample & hidden test cases.', tag: 'Create Problem', href: '/problems/new' },
-    { title: 'Exam & Contest Builder', desc: 'Configure timers, randomization & tab-switch policies.', tag: 'Next: Priority 4' },
-    { title: 'Similarity & Violation Reports', desc: 'Inspect behavioural logs and AST similarity diffs.', tag: 'Next: Priority 5' },
+    { title: 'Exam & Assessment Builder', desc: 'Configure timers, randomization & tab-switch policies.', tag: 'Create Exam', href: '/assessments/new' },
+    { title: 'Exam Reports & Similarity', desc: 'Inspect behavioural logs, AST similarity diffs & CSV exports.', tag: 'View Reports', href: '/assessments' },
+    { title: 'Coding Contests', desc: 'Host college/intercollege competitions with live leaderboards.', tag: 'Manage Contests', href: '/contests' },
   ],
   RECRUITER: [
-    { title: 'Hiring Assessments', desc: 'Create company-specific coding rounds and invite links.', tag: 'Next: Priority 7' },
-    { title: 'Candidate Shortlist', desc: 'Compare candidate scores, execution time & reports.', tag: 'Next: Priority 7' },
+    { title: 'Hiring Assessments', desc: 'Create company-specific coding rounds and proctoring rules.', tag: 'Create Assessment', href: '/assessments/new' },
+    { title: 'Candidate Reports', desc: 'Review candidate scores, violation timelines & CSV exports.', tag: 'View Reports', href: '/assessments' },
     { title: 'Question Library', desc: 'Curate role-specific technical problem sets.', tag: 'Create Problem', href: '/problems/new' },
   ],
   ADMIN: [
-    { title: 'Organization Management', desc: 'Manage colleges, companies, faculty & student cohorts.', tag: 'Active' },
-    { title: 'System & Judge0 Monitor', desc: 'Track execution queue health and worker throughput.', tag: 'Open Problems', href: '/problems' },
-    { title: 'Audit & Security Logs', desc: 'Review cross-organisation integrity metrics.', tag: 'Next: Priority 4' },
+    { title: 'Global Leaderboard', desc: 'Monitor student coding ratings, streaks & problem solves.', tag: 'View Rankings', href: '/leaderboard' },
+    { title: 'Problem Bank & Runner', desc: 'Manage DSA/SQL problems and test execution.', tag: 'Open Problems', href: '/problems' },
+    { title: 'Assessments & Security', desc: 'Review cross-organisation exams & behavioural logs.', tag: 'Open Exams', href: '/assessments' },
+    { title: 'Coding Contests', desc: 'Manage college & intercollege coding competitions.', tag: 'Open Contests', href: '/contests' },
   ],
 };
 

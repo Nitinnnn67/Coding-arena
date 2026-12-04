@@ -20,6 +20,10 @@ export interface AuthUser {
   name: string;
   email: string;
   role: UserRole;
+  bio: string | null;
+  branch: string | null;
+  semester: string | null;
+  githubUrl: string | null;
   streakCount: number;
   rating: number;
   createdAt: string;
@@ -41,4 +45,16 @@ export interface RegisterPayload {
   orgId?: string;
   organizationName?: string;
   organizationType?: OrgType;
+}
+
+export interface UpdateProfilePayload {
+  name?: string;
+  bio?: string;
+  branch?: string;
+  semester?: string;
+  githubUrl?: string;
+  orgId?: string | null;
+  organizationName?: string;
+  currentPassword?: string;
+  newPassword?: string;
 }

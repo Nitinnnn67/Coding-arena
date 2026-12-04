@@ -8,6 +8,10 @@ import { authRouter } from './modules/auth/auth.routes';
 import { orgRouter } from './modules/organizations/org.routes';
 import { problemsRouter } from './modules/problems/problems.routes';
 import { submissionsRouter } from './modules/submissions/submissions.routes';
+import { practiceRouter } from './modules/practice/practice.routes';
+import { assessmentsRouter } from './modules/assessments/assessments.routes';
+import { similarityRouter } from './modules/similarity/similarity.routes';
+import { contestsRouter } from './modules/contests/contests.routes';
 
 export const app = express();
 
@@ -43,5 +47,9 @@ app.use('/api/auth', authRouter);
 app.use('/api/organizations', orgRouter);
 app.use('/api/problems', problemsRouter);
 app.use('/api/submissions', submissionsRouter);
+app.use('/api/practice', practiceRouter);
+app.use('/api/assessments', assessmentsRouter);
+app.use('/api/contests', contestsRouter);
+app.use('/api', similarityRouter);
 
 app.use(errorHandler);

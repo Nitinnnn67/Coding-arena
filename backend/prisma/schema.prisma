@@ -104,6 +104,10 @@ model User {
   email              String              @unique
   passwordHash       String              @map("password_hash")
   role               UserRole            @default(STUDENT)
+  bio                String?
+  branch             String?
+  semester           String?
+  githubUrl          String?             @map("github_url")
   streakCount        Int                 @default(0) @map("streak_count")
   rating             Int                 @default(1200)
   createdAt          DateTime            @default(now()) @map("created_at")
@@ -169,6 +173,9 @@ model Assessment {
   tabSwitchPolicy    TabSwitchPolicy     @default(WARN_AND_LOG) @map("tab_switch_policy")
   maxStrikes         Int                 @default(3) @map("max_strikes")
   blockExternalPaste Boolean             @default(true) @map("block_external_paste")
+  isIntercollege     Boolean             @default(false) @map("is_intercollege")
+  teamMode           Boolean             @default(false) @map("team_mode")
+  maxTeamSize        Int                 @default(1) @map("max_team_size")
   createdAt          DateTime            @default(now()) @map("created_at")
   organization       Organization?       @relation(fields: [orgId], references: [id])
   creator            User                @relation("AssessmentCreator", fields: [createdBy], references: [id])
@@ -203,6 +210,9 @@ model AssessmentAttempt {
   terminationReason  String?         @map("termination_reason")
   violationCount     Int             @default(0) @map("violation_count")
   draftCodeJson      Json?           @map("draft_code_json")
+  teamName           String?         @map("team_name")
+  teamMembersJson    Json?           @map("team_members_json")
+  penaltyMinutes     Int             @default(0) @map("penalty_minutes")
   totalScore         Float           @default(0) @map("total_score")
   assessment         Assessment      @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
   user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)

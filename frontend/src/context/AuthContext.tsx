@@ -1,12 +1,18 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 import { api, tokenStorage } from '../services/api';
-import { AuthResponse, AuthUser, RegisterPayload } from '../types/auth';
+import {
+  AuthResponse,
+  AuthUser,
+  RegisterPayload,
+  UpdateProfilePayload,
+} from '../types/auth';
 
 interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<AuthUser>;
   register: (payload: RegisterPayload) => Promise<AuthUser>;
+  updateProfile: (payload: UpdateProfilePayload) => Promise<AuthUser>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
 }
@@ -53,13 +59,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return data.user;
   };
 
+  const updateProfile = async (payload: UpdateProfilePayload): Promise<AuthUser> => {
+    const { data } = await api.patch<AuthResponse>('/auth/profile', payload);
+    tokenStorage.setTokens(data.accessToken, data.refreshToken);
+    setUser(data.user);
+    return data.user;
+  };
+
   const logout = () => {
     tokenStorage.clear();
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshProfile }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, register, updateProfile, logout, refreshProfile }}
+    >
       {children}
     </AuthContext.Provider>
   );

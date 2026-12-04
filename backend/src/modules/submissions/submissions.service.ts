@@ -2,6 +2,9 @@ import { Verdict } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { getIO } from '../../config/socket';
 import { AppError } from '../../middleware/errorHandler';
+import { recalculateAttemptScore } from '../assessments/assessments.scoring';
+import { broadcastContestLeaderboardForAttempt } from '../contests/contests.scoring';
+import { recordAcceptedSolveStats } from '../practice/practice.service';
 import { executeTestCase } from './runners';
 import { enqueueSubmission } from './submissions.queue';
 import { RunCodeInput, SubmitCodeInput } from './submissions.schema';
@@ -90,6 +93,19 @@ export async function createSubmission(input: SubmitCodeInput, userId: string) {
 
   if (problem._count.testCases === 0) {
     throw new AppError(400, 'This problem has no test cases configured.');
+  }
+
+  if (input.attemptId) {
+    const attempt = await prisma.assessmentAttempt.findUnique({
+      where: { id: input.attemptId },
+      include: { assessment: true },
+    });
+    if (!attempt || attempt.userId !== userId) {
+      throw new AppError(404, 'Assessment attempt not found.');
+    }
+    if (attempt.status !== 'IN_PROGRESS') {
+      throw new AppError(403, 'Assessment attempt is already closed.');
+    }
   }
 
   const submission = await prisma.submission.create({
@@ -182,6 +198,26 @@ export async function processSubmission(submissionId: string) {
       score,
     },
   });
+
+  if (updated.verdict === 'ACCEPTED') {
+    await recordAcceptedSolveStats(
+      submission.userId,
+      submission.problemId,
+      submission.problem.difficulty,
+      submission.id
+    ).catch((err) => {
+      console.warn('[Practice Stats] Non-fatal update error:', (err as Error).message);
+    });
+  }
+
+  if (submission.attemptId) {
+    await recalculateAttemptScore(submission.attemptId).catch((err) => {
+      console.warn('[Attempt Score] Non-fatal update error:', (err as Error).message);
+    });
+    await broadcastContestLeaderboardForAttempt(submission.attemptId).catch((err) => {
+      console.warn('[Contest Broadcast] Non-fatal update error:', (err as Error).message);
+    });
+  }
 
   emitUpdate({
     verdict: updated.verdict,

@@ -16,12 +16,20 @@ Coding-arena/
 
 ## Quick Start
 
-### 1. Start PostgreSQL & Redis (Docker)
+### Option 1: Full Stack with Docker (One Command)
+Make sure **Docker Desktop** is running, then:
 ```bash
 cp .env.example .env
-docker compose up -d
+docker compose up -d --build
 ```
-*(Optional: To also run Judge0 CE in Docker: `docker compose --profile judge0 up -d`)*
+This automatically starts **PostgreSQL (`5432`)**, **Redis (`6379`)**, **Python SQL Sandbox (`8000`)**, **Backend (`5000`, auto-pushes schema & seeds demo data)**, and **Frontend (`http://localhost:5173`)**.
+*(Optional Judge0 CE profile: `docker compose --profile judge0 up -d --build`)*
+
+### Option 2: Local Dev Mode (Postgres + Redis in Docker, Node/Python locally)
+```bash
+cp .env.example .env
+docker compose up -d postgres redis
+```
 
 ### 2. Backend Setup
 ```bash
