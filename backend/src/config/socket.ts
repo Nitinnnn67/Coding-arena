@@ -1,13 +1,15 @@
 import http from 'http';
 import { Server as SocketIOServer } from 'socket.io';
-import { env } from './env';
+import { isAllowedOrigin } from './env';
 
 let ioInstance: SocketIOServer | null = null;
 
 export function initSocket(server: http.Server): SocketIOServer {
   ioInstance = new SocketIOServer(server, {
     cors: {
-      origin: env.clientOrigins,
+      origin: (origin, callback) => {
+        callback(null, isAllowedOrigin(origin));
+      },
       credentials: true,
     },
   });

@@ -6,8 +6,13 @@ const REFRESH_KEY = 'codearena_refresh_token';
 function resolveApiOrigin(): string {
   const raw = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
   if (!raw) return '';
-  const withScheme = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
-  return withScheme.replace(/\/+$/, '');
+  const withoutScheme = raw.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+  const withDomain =
+    !withoutScheme.includes('.') && !withoutScheme.startsWith('localhost')
+      ? `${withoutScheme}.onrender.com`
+      : withoutScheme;
+  const scheme = /^http:\/\//i.test(raw) || withDomain.startsWith('localhost') ? 'http' : 'https';
+  return `${scheme}://${withDomain}`;
 }
 
 export const API_ORIGIN = resolveApiOrigin();

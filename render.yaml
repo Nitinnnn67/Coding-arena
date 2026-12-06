@@ -33,12 +33,9 @@ services:
         fromService:
           type: web
           name: codearena-intelligence
-          property: host
+          property: hostport
       - key: CLIENT_URL
-        fromService:
-          type: web
-          name: codearena-frontend
-          property: host
+        sync: false
       - key: JWT_ACCESS_SECRET
         generateValue: true
       - key: JWT_REFRESH_SECRET
@@ -59,7 +56,4 @@ services:
         destination: /index.html
     envVars:
       - key: VITE_API_URL
-        fromService:
-          type: web
-          name: codearena-backend
-          property: host
+        sync: false

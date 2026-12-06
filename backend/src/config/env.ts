@@ -8,8 +8,9 @@ function normalizeUrl(raw: string): string {
   const trimmed = raw.trim().replace(/\/+$/, '');
   if (!trimmed) return '';
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  const isLocal = trimmed.startsWith('localhost') || !trimmed.includes('.');
-  return `${isLocal ? 'http' : 'https'}://${trimmed}`;
+  // Internal host:port (e.g. codearena-intelligence:10000 or localhost:8000) uses http
+  const isInternal = trimmed.startsWith('localhost') || !trimmed.includes('.');
+  return `${isInternal ? 'http' : 'https'}://${trimmed}`;
 }
 
 const rawClientUrl = process.env.CLIENT_URL ?? 'http://localhost:5173';
@@ -17,6 +18,15 @@ const clientOrigins = rawClientUrl
   .split(',')
   .map(normalizeUrl)
   .filter(Boolean);
+
+export function isAllowedOrigin(origin?: string): boolean {
+  if (!origin) return true;
+  if (clientOrigins.includes(origin)) return true;
+  if (process.env.NODE_ENV === 'production' && /^https:\/\/[a-z0-9-]+\.onrender\.com$/i.test(origin)) {
+    return true;
+  }
+  return false;
+}
 
 export const env = {
   port: Number(process.env.PORT ?? 5000),
