@@ -536,6 +536,308 @@ const STARTER_PROBLEMS: SeedProblemSpec[] = [
       },
     ],
   },
+  {
+    title: 'Merge Two Sorted Arrays',
+    slug: 'merge-two-sorted-arrays',
+    difficulty: 'EASY',
+    topics: ['Arrays', 'Sorting', 'Two Pointers'],
+    descriptionMd:
+      'Given two non-decreasing sorted integer arrays `A` of size `n` and `B` of size `m`, merge them into a single non-decreasing sorted array and print all elements separated by single spaces.\n\n### Input Format\n- First line: two integers `n` and `m`\n- Second line: `n` space-separated integers for `A`\n- Third line: `m` space-separated integers for `B`\n\n### Output Format\nPrint `n + m` space-separated integers representing the merged sorted array.\n\n### Constraints\n- `1 <= n, m <= 10^5`\n- `-10^9 <= A[i], B[j] <= 10^9`\n\n### Example\n**Input**\n```\n3 3\n1 3 5\n2 4 6\n```\n**Output**\n```\n1 2 3 4 5 6\n```',
+    starterCodeJson: {
+      PYTHON:
+        'import sys\n\ndef solve():\n    data = sys.stdin.read().split()\n    n, m = int(data[0]), int(data[1])\n    a = list(map(int, data[2:2+n]))\n    b = list(map(int, data[2+n:2+n+m]))\n    # Write your solution here\n\nsolve()\n',
+      CPP:
+        '#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n, m;\n    cin >> n >> m;\n    vector<int> a(n), b(m);\n    for (int i = 0; i < n; i++) cin >> a[i];\n    for (int i = 0; i < m; i++) cin >> b[i];\n    // Write your solution here\n    return 0;\n}\n',
+      JAVA:
+        'import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt(), m = sc.nextInt();\n        int[] a = new int[n], b = new int[m];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        for (int i = 0; i < m; i++) b[i] = sc.nextInt();\n        // Write your solution here\n    }\n}\n',
+      C:
+        '#include <stdio.h>\n#include <stdlib.h>\n\nint main() {\n    int n, m;\n    if (scanf("%d %d", &n, &m) != 2) return 0;\n    // Write your solution here\n    return 0;\n}\n',
+    },
+    testCases: [
+      { input: '3 3\n1 3 5\n2 4 6\n', expectedOutput: '1 2 3 4 5 6', isHidden: false, marksWeight: 20 },
+      { input: '2 3\n10 20\n1 2 3\n', expectedOutput: '1 2 3 10 20', isHidden: false, marksWeight: 20 },
+      { input: '1 1\n5\n5\n', expectedOutput: '5 5', isHidden: true, marksWeight: 20 },
+      { input: '3 2\n-5 -1 4\n-3 10\n', expectedOutput: '-5 -3 -1 4 10', isHidden: true, marksWeight: 20 },
+      { input: '4 1\n1 2 3 4\n0\n', expectedOutput: '0 1 2 3 4', isHidden: true, marksWeight: 20 },
+    ],
+  },
+  {
+    title: 'Trapping Rain Water',
+    slug: 'trapping-rain-water',
+    difficulty: 'HARD',
+    topics: ['Arrays', 'Two Pointers', 'Stack'],
+    descriptionMd:
+      'Given `n` non-negative integers representing an elevation map where the width of each bar is `1`, compute how much water it can trap after raining.\n\n### Input Format\n- First line: integer `n`\n- Second line: `n` space-separated integers `height[0..n-1]`\n\n### Output Format\nPrint a single integer representing total units of trapped water.\n\n### Constraints\n- `1 <= n <= 10^5`\n- `0 <= height[i] <= 10^5`\n\n### Example\n**Input**\n```\n12\n0 1 0 2 1 0 1 3 2 1 2 1\n```\n**Output**\n```\n6\n```',
+    starterCodeJson: {
+      PYTHON:
+        'import sys\n\ndef solve():\n    data = list(map(int, sys.stdin.read().split()))\n    n = data[0]\n    h = data[1:1+n]\n    # Write your solution here\n\nsolve()\n',
+      CPP:
+        '#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    cin >> n;\n    vector<int> h(n);\n    for (int i = 0; i < n; i++) cin >> h[i];\n    // Write your solution here\n    return 0;\n}\n',
+      JAVA:
+        'import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        int[] h = new int[n];\n        for (int i = 0; i < n; i++) h[i] = sc.nextInt();\n        // Write your solution here\n    }\n}\n',
+      C:
+        '#include <stdio.h>\n\nint main() {\n    int n;\n    if (scanf("%d", &n) != 1) return 0;\n    // Write your solution here\n    return 0;\n}\n',
+    },
+    testCases: [
+      { input: '12\n0 1 0 2 1 0 1 3 2 1 2 1\n', expectedOutput: '6', isHidden: false, marksWeight: 20 },
+      { input: '6\n4 2 0 3 2 5\n', expectedOutput: '9', isHidden: false, marksWeight: 20 },
+      { input: '3\n1 2 3\n', expectedOutput: '0', isHidden: true, marksWeight: 20 },
+      { input: '4\n3 0 0 3\n', expectedOutput: '6', isHidden: true, marksWeight: 20 },
+      { input: '5\n5 1 2 1 5\n', expectedOutput: '11', isHidden: true, marksWeight: 20 },
+    ],
+  },
+  {
+    title: 'Longest Palindromic Substring Length',
+    slug: 'longest-palindromic-substring-len',
+    difficulty: 'MEDIUM',
+    topics: ['Strings', 'Dynamic Programming'],
+    descriptionMd:
+      'Given a string `s` consisting of lowercase English letters, find the length of its longest palindromic contiguous substring.\n\n### Input Format\n- Single line containing string `s`\n\n### Output Format\nPrint a single integer representing the maximum palindrome substring length.\n\n### Constraints\n- `1 <= |s| <= 2000`\n\n### Example\n**Input**\n```\nbabad\n```\n**Output**\n```\n3\n```\n(`"bab"` or `"aba"` has length `3`.)',
+    starterCodeJson: {
+      PYTHON:
+        'import sys\n\ndef solve():\n    s = sys.stdin.read().strip()\n    # Write your solution here\n\nsolve()\n',
+      CPP:
+        '#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s;\n    cin >> s;\n    // Write your solution here\n    return 0;\n}\n',
+      JAVA:
+        'import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        String s = sc.next();\n        // Write your solution here\n    }\n}\n',
+      C:
+        '#include <stdio.h>\n#include <string.h>\n\nint main() {\n    char s[2005];\n    if (scanf("%2004s", s) != 1) return 0;\n    // Write your solution here\n    return 0;\n}\n',
+    },
+    testCases: [
+      { input: 'babad\n', expectedOutput: '3', isHidden: false, marksWeight: 20 },
+      { input: 'cbbd\n', expectedOutput: '2', isHidden: false, marksWeight: 20 },
+      { input: 'a\n', expectedOutput: '1', isHidden: true, marksWeight: 20 },
+      { input: 'racecar\n', expectedOutput: '7', isHidden: true, marksWeight: 20 },
+      { input: 'abacdfgdcaba\n', expectedOutput: '3', isHidden: true, marksWeight: 20 },
+    ],
+  },
+  {
+    title: 'Edit Distance (Levenshtein)',
+    slug: 'edit-distance-strings',
+    difficulty: 'HARD',
+    topics: ['Strings', 'Dynamic Programming'],
+    descriptionMd:
+      'Given two strings `word1` and `word2`, return the minimum number of operations required to convert `word1` into `word2`.\n\nAllowed operations on a character:\n1. Insert a character\n2. Delete a character\n3. Replace a character\n\n### Input Format\n- First line: `word1`\n- Second line: `word2`\n\n### Output Format\nPrint a single integer representing the minimum edit distance.\n\n### Constraints\n- `1 <= |word1|, |word2| <= 500`\n\n### Example\n**Input**\n```\nhorse\nros\n```\n**Output**\n```\n3\n```',
+    starterCodeJson: {
+      PYTHON:
+        'import sys\n\ndef solve():\n    lines = sys.stdin.read().splitlines()\n    w1, w2 = lines[0].strip(), lines[1].strip()\n    # Write your solution here\n\nsolve()\n',
+      CPP:
+        '#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string w1, w2;\n    cin >> w1 >> w2;\n    // Write your solution here\n    return 0;\n}\n',
+      JAVA:
+        'import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        String w1 = sc.next();\n        String w2 = sc.next();\n        // Write your solution here\n    }\n}\n',
+      C:
+        '#include <stdio.h>\n#include <string.h>\n\nint main() {\n    char w1[505], w2[505];\n    if (scanf("%504s %504s", w1, w2) != 2) return 0;\n    // Write your solution here\n    return 0;\n}\n',
+    },
+    testCases: [
+      { input: 'horse\nros\n', expectedOutput: '3', isHidden: false, marksWeight: 20 },
+      { input: 'intention\nexecution\n', expectedOutput: '5', isHidden: false, marksWeight: 20 },
+      { input: 'abc\nabc\n', expectedOutput: '0', isHidden: true, marksWeight: 20 },
+      { input: 'a\nb\n', expectedOutput: '1', isHidden: true, marksWeight: 20 },
+      { input: 'kitten\nsitting\n', expectedOutput: '3', isHidden: true, marksWeight: 20 },
+    ],
+  },
+  {
+    title: 'Middle of the Linked List',
+    slug: 'middle-of-linked-list',
+    difficulty: 'EASY',
+    topics: ['Linked Lists', 'Two Pointers'],
+    descriptionMd:
+      'Given a singly linked list of `n` nodes, find the middle node using fast and slow pointers and print all node values from the middle node to the end. If there are two middle nodes (`n` is even), start from the second middle node.\n\n### Input Format\n- First line: integer `n`\n- Second line: `n` space-separated node values\n\n### Output Format\nPrint space-separated values starting from the middle node to the tail.\n\n### Constraints\n- `1 <= n <= 10^5`\n\n### Example\n**Input**\n```\n6\n1 2 3 4 5 6\n```\n**Output**\n```\n4 5 6\n```',
+    starterCodeJson: {
+      PYTHON:
+        'import sys\n\nclass Node:\n    def __init__(self, val):\n        self.val = val\n        self.next = None\n\ndef solve():\n    data = list(map(int, sys.stdin.read().split()))\n    n = data[0]\n    vals = data[1:1+n]\n    # Build linked list and print from middle node\n\nsolve()\n',
+      CPP:
+        '#include <iostream>\nusing namespace std;\n\nstruct Node {\n    int val;\n    Node* next;\n    Node(int v) : val(v), next(nullptr) {}\n};\n\nint main() {\n    int n;\n    cin >> n;\n    // Write your solution here\n    return 0;\n}\n',
+      JAVA:
+        'import java.util.*;\n\npublic class Main {\n    static class Node {\n        int val; Node next;\n        Node(int v) { val = v; }\n    }\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        // Write your solution here\n    }\n}\n',
+      C:
+        '#include <stdio.h>\n#include <stdlib.h>\n\nint main() {\n    int n;\n    if (scanf("%d", &n) != 1) return 0;\n    // Write your solution here\n    return 0;\n}\n',
+    },
+    testCases: [
+      { input: '5\n1 2 3 4 5\n', expectedOutput: '3 4 5', isHidden: false, marksWeight: 20 },
+      { input: '6\n1 2 3 4 5 6\n', expectedOutput: '4 5 6', isHidden: false, marksWeight: 20 },
+      { input: '1\n10\n', expectedOutput: '10', isHidden: true, marksWeight: 20 },
+      { input: '2\n7 9\n', expectedOutput: '9', isHidden: true, marksWeight: 20 },
+      { input: '4\n10 20 30 40\n', expectedOutput: '30 40', isHidden: true, marksWeight: 20 },
+    ],
+  },
+  {
+    title: 'Palindrome Linked List',
+    slug: 'palindrome-linked-list',
+    difficulty: 'EASY',
+    topics: ['Linked Lists', 'Two Pointers', 'Stack'],
+    descriptionMd:
+      'Given a singly linked list of `n` integers, determine whether the sequence of values forms a palindrome.\n\n### Input Format\n- First line: integer `n`\n- Second line: `n` space-separated integers\n\n### Output Format\nPrint `YES` if the linked list is a palindrome, otherwise print `NO`.\n\n### Constraints\n- `1 <= n <= 10^5`\n\n### Example\n**Input**\n```\n4\n1 2 2 1\n```\n**Output**\n```\nYES\n```',
+    starterCodeJson: {
+      PYTHON:
+        'import sys\n\ndef solve():\n    data = list(map(int, sys.stdin.read().split()))\n    n = data[0]\n    vals = data[1:1+n]\n    # Write your solution here\n\nsolve()\n',
+      CPP:
+        '#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> vals(n);\n    for (int i = 0; i < n; i++) cin >> vals[i];\n    // Write your solution here\n    return 0;\n}\n',
+      JAVA:
+        'import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        int[] vals = new int[n];\n        for (int i = 0; i < n; i++) vals[i] = sc.nextInt();\n        // Write your solution here\n    }\n}\n',
+      C:
+        '#include <stdio.h>\n\nint main() {\n    int n;\n    if (scanf("%d", &n) != 1) return 0;\n    // Write your solution here\n    return 0;\n}\n',
+    },
+    testCases: [
+      { input: '4\n1 2 2 1\n', expectedOutput: 'YES', isHidden: false, marksWeight: 20 },
+      { input: '2\n1 2\n', expectedOutput: 'NO', isHidden: false, marksWeight: 20 },
+      { input: '1\n5\n', expectedOutput: 'YES', isHidden: true, marksWeight: 20 },
+      { input: '5\n1 2 3 2 1\n', expectedOutput: 'YES', isHidden: true, marksWeight: 20 },
+      { input: '5\n1 2 3 4 1\n', expectedOutput: 'NO', isHidden: true, marksWeight: 20 },
+    ],
+  },
+  {
+    title: 'Kth Smallest Element in a BST',
+    slug: 'bst-kth-smallest',
+    difficulty: 'MEDIUM',
+    topics: ['Trees', 'Binary Search', 'DFS'],
+    descriptionMd:
+      'Given `n` unique integers inserted sequentially into an initially empty Binary Search Tree (BST), find the `k`-th smallest element (1-indexed) in the BST.\n\n### Input Format\n- First line: two integers `n` and `k`\n- Second line: `n` space-separated unique integers\n\n### Output Format\nPrint a single integer representing the `k`-th smallest value.\n\n### Constraints\n- `1 <= k <= n <= 10^5`\n- `-10^9 <= node.val <= 10^9`\n\n### Example\n**Input**\n```\n4 1\n3 1 4 2\n```\n**Output**\n```\n1\n```',
+    starterCodeJson: {
+      PYTHON:
+        'import sys\n\ndef solve():\n    data = list(map(int, sys.stdin.read().split()))\n    n, k = data[0], data[1]\n    vals = data[2:2+n]\n    # Build BST or perform inorder traversal\n\nsolve()\n',
+      CPP:
+        '#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n, k;\n    cin >> n >> k;\n    vector<int> vals(n);\n    for (int i = 0; i < n; i++) cin >> vals[i];\n    // Write your solution here\n    return 0;\n}\n',
+      JAVA:
+        'import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt(), k = sc.nextInt();\n        int[] vals = new int[n];\n        for (int i = 0; i < n; i++) vals[i] = sc.nextInt();\n        // Write your solution here\n    }\n}\n',
+      C:
+        '#include <stdio.h>\n\nint main() {\n    int n, k;\n    if (scanf("%d %d", &n, &k) != 2) return 0;\n    // Write your solution here\n    return 0;\n}\n',
+    },
+    testCases: [
+      { input: '4 1\n3 1 4 2\n', expectedOutput: '1', isHidden: false, marksWeight: 20 },
+      { input: '6 3\n5 3 6 2 4 1\n', expectedOutput: '3', isHidden: false, marksWeight: 20 },
+      { input: '1 1\n7\n', expectedOutput: '7', isHidden: true, marksWeight: 20 },
+      { input: '5 5\n10 5 15 2 8\n', expectedOutput: '15', isHidden: true, marksWeight: 20 },
+      { input: '5 2\n-5 -10 0 3 -2\n', expectedOutput: '-5', isHidden: true, marksWeight: 20 },
+    ],
+  },
+  {
+    title: 'Lowest Common Ancestor of a BST',
+    slug: 'bst-lca-nodes',
+    difficulty: 'MEDIUM',
+    topics: ['Trees', 'Recursion'],
+    descriptionMd:
+      'Given `n` unique integers inserted sequentially into a Binary Search Tree (BST) and two node values `p` and `q` present in the tree, find their Lowest Common Ancestor (LCA).\n\n### Input Format\n- First line: integer `n`\n- Second line: `n` space-separated unique integers\n- Third line: two integers `p` and `q`\n\n### Output Format\nPrint the integer value of the LCA node.\n\n### Constraints\n- `2 <= n <= 10^4`\n- `p` and `q` exist in the BST and `p != q`\n\n### Example\n**Input**\n```\n9\n6 2 8 0 4 7 9 3 5\n2 8\n```\n**Output**\n```\n6\n```',
+    starterCodeJson: {
+      PYTHON:
+        'import sys\n\ndef solve():\n    data = list(map(int, sys.stdin.read().split()))\n    n = data[0]\n    vals = data[1:1+n]\n    p, q = data[1+n], data[2+n]\n    # Build BST and locate LCA\n\nsolve()\n',
+      CPP:
+        '#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> vals(n);\n    for (int i = 0; i < n; i++) cin >> vals[i];\n    int p, q;\n    cin >> p >> q;\n    // Write your solution here\n    return 0;\n}\n',
+      JAVA:
+        'import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        int[] vals = new int[n];\n        for (int i = 0; i < n; i++) vals[i] = sc.nextInt();\n        int p = sc.nextInt(), q = sc.nextInt();\n        // Write your solution here\n    }\n}\n',
+      C:
+        '#include <stdio.h>\n\nint main() {\n    int n;\n    if (scanf("%d", &n) != 1) return 0;\n    // Write your solution here\n    return 0;\n}\n',
+    },
+    testCases: [
+      { input: '9\n6 2 8 0 4 7 9 3 5\n2 8\n', expectedOutput: '6', isHidden: false, marksWeight: 20 },
+      { input: '9\n6 2 8 0 4 7 9 3 5\n2 4\n', expectedOutput: '2', isHidden: false, marksWeight: 20 },
+      { input: '5\n5 3 7 1 4\n1 4\n', expectedOutput: '3', isHidden: true, marksWeight: 20 },
+      { input: '5\n5 3 7 1 4\n3 7\n', expectedOutput: '5', isHidden: true, marksWeight: 20 },
+      { input: '3\n10 5 15\n10 15\n', expectedOutput: '10', isHidden: true, marksWeight: 20 },
+    ],
+  },
+  {
+    title: 'Course Schedule (Cycle Detection)',
+    slug: 'course-schedule-cycle',
+    difficulty: 'MEDIUM',
+    topics: ['Graphs', 'Topological Sort', 'DFS'],
+    descriptionMd:
+      'There are `n` courses labeled `0` to `n - 1` and `m` prerequisite pairs `(a, b)` indicating that you must take course `b` before course `a`. Determine if it is possible to finish all courses (i.e., the prerequisite graph has no directed cycle).\n\n### Input Format\n- First line: two integers `n` and `m`\n- Next `m` lines: two integers `a` and `b`\n\n### Output Format\nPrint `POSSIBLE` if all courses can be completed, otherwise print `IMPOSSIBLE`.\n\n### Constraints\n- `1 <= n <= 10^5`\n- `0 <= m <= 2 * 10^5`\n\n### Example\n**Input**\n```\n2 1\n1 0\n```\n**Output**\n```\nPOSSIBLE\n```',
+    starterCodeJson: {
+      PYTHON:
+        'import sys\nfrom collections import deque\n\ndef solve():\n    data = list(map(int, sys.stdin.read().split()))\n    n, m = data[0], data[1]\n    # Build adjacency list and run Kahn topological sort\n\nsolve()\n',
+      CPP:
+        '#include <iostream>\n#include <vector>\n#include <queue>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n, m;\n    cin >> n >> m;\n    // Write your solution here\n    return 0;\n}\n',
+      JAVA:
+        'import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt(), m = sc.nextInt();\n        // Write your solution here\n    }\n}\n',
+      C:
+        '#include <stdio.h>\n\nint main() {\n    int n, m;\n    if (scanf("%d %d", &n, &m) != 2) return 0;\n    // Write your solution here\n    return 0;\n}\n',
+    },
+    testCases: [
+      { input: '2 1\n1 0\n', expectedOutput: 'POSSIBLE', isHidden: false, marksWeight: 20 },
+      { input: '2 2\n1 0\n0 1\n', expectedOutput: 'IMPOSSIBLE', isHidden: false, marksWeight: 20 },
+      { input: '4 3\n1 0\n2 1\n3 2\n', expectedOutput: 'POSSIBLE', isHidden: true, marksWeight: 20 },
+      { input: '4 4\n0 1\n1 2\n2 3\n3 1\n', expectedOutput: 'IMPOSSIBLE', isHidden: true, marksWeight: 20 },
+      { input: '3 0\n', expectedOutput: 'POSSIBLE', isHidden: true, marksWeight: 20 },
+    ],
+  },
+  {
+    title: 'Count Inversions',
+    slug: 'count-inversions-merge-sort',
+    difficulty: 'HARD',
+    topics: ['Sorting', 'Divide and Conquer', 'Arrays'],
+    descriptionMd:
+      'Given an array of `n` integers, count the total number of inversions. An inversion is a pair of indices `(i, j)` such that `i < j` and `arr[i] > arr[j]`.\n\n### Input Format\n- First line: integer `n`\n- Second line: `n` space-separated integers\n\n### Output Format\nPrint a single 64-bit integer representing the number of inversions.\n\n### Constraints\n- `1 <= n <= 10^5`\n- `-10^9 <= arr[i] <= 10^9`\n\n### Example\n**Input**\n```\n5\n2 4 1 3 5\n```\n**Output**\n```\n3\n```',
+    starterCodeJson: {
+      PYTHON:
+        'import sys\n\ndef solve():\n    data = list(map(int, sys.stdin.read().split()))\n    n = data[0]\n    arr = data[1:1+n]\n    # Count inversions using merge sort\n\nsolve()\n',
+      CPP:
+        '#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    cin >> n;\n    vector<long long> arr(n);\n    for (int i = 0; i < n; i++) cin >> arr[i];\n    // Write your solution here\n    return 0;\n}\n',
+      JAVA:
+        'import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        long[] arr = new long[n];\n        for (int i = 0; i < n; i++) arr[i] = sc.nextLong();\n        // Write your solution here\n    }\n}\n',
+      C:
+        '#include <stdio.h>\n\nint main() {\n    int n;\n    if (scanf("%d", &n) != 1) return 0;\n    // Write your solution here\n    return 0;\n}\n',
+    },
+    testCases: [
+      { input: '5\n2 4 1 3 5\n', expectedOutput: '3', isHidden: false, marksWeight: 20 },
+      { input: '4\n4 3 2 1\n', expectedOutput: '6', isHidden: false, marksWeight: 20 },
+      { input: '5\n1 2 3 4 5\n', expectedOutput: '0', isHidden: true, marksWeight: 20 },
+      { input: '1\n10\n', expectedOutput: '0', isHidden: true, marksWeight: 20 },
+      { input: '5\n5 1 4 2 3\n', expectedOutput: '6', isHidden: true, marksWeight: 20 },
+    ],
+  },
+  {
+    title: 'First and Last Occurrence in Sorted Array',
+    slug: 'first-and-last-occurrence',
+    difficulty: 'EASY',
+    topics: ['Searching', 'Binary Search', 'Arrays'],
+    descriptionMd:
+      'Given a non-decreasing sorted array of `n` integers and a `target` value, find the starting and ending `0`-based indices of `target`. If `target` is not present, print `-1 -1`.\n\n### Input Format\n- First line: two integers `n` and `target`\n- Second line: `n` space-separated sorted integers\n\n### Output Format\nPrint two space-separated integers `first last`.\n\n### Constraints\n- `1 <= n <= 10^5`\n- `-10^9 <= arr[i], target <= 10^9`\n\n### Example\n**Input**\n```\n6 8\n5 7 7 8 8 10\n```\n**Output**\n```\n3 4\n```',
+    starterCodeJson: {
+      PYTHON:
+        'import sys\n\ndef solve():\n    data = list(map(int, sys.stdin.read().split()))\n    n, target = data[0], data[1]\n    arr = data[2:2+n]\n    # Write binary search bounds here\n\nsolve()\n',
+      CPP:
+        '#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n, target;\n    cin >> n >> target;\n    vector<int> arr(n);\n    for (int i = 0; i < n; i++) cin >> arr[i];\n    // Write your solution here\n    return 0;\n}\n',
+      JAVA:
+        'import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt(), target = sc.nextInt();\n        int[] arr = new int[n];\n        for (int i = 0; i < n; i++) arr[i] = sc.nextInt();\n        // Write your solution here\n    }\n}\n',
+      C:
+        '#include <stdio.h>\n\nint main() {\n    int n, target;\n    if (scanf("%d %d", &n, &target) != 2) return 0;\n    // Write your solution here\n    return 0;\n}\n',
+    },
+    testCases: [
+      { input: '6 8\n5 7 7 8 8 10\n', expectedOutput: '3 4', isHidden: false, marksWeight: 20 },
+      { input: '6 6\n5 7 7 8 8 10\n', expectedOutput: '-1 -1', isHidden: false, marksWeight: 20 },
+      { input: '1 5\n5\n', expectedOutput: '0 0', isHidden: true, marksWeight: 20 },
+      { input: '5 2\n2 2 2 2 2\n', expectedOutput: '0 4', isHidden: true, marksWeight: 20 },
+      { input: '4 10\n1 2 3 10\n', expectedOutput: '3 3', isHidden: true, marksWeight: 20 },
+    ],
+  },
+  {
+    title: 'Second Highest Salary (SQL)',
+    slug: 'second-highest-salary-sql',
+    difficulty: 'MEDIUM',
+    topics: ['SQL', 'Filtering', 'Subquery'],
+    descriptionMd:
+      'Given table `salaries(id, emp_name, salary)`, write an SQL query that returns a single column `second_highest` containing the second highest distinct salary across all employees.',
+    starterCodeJson: {
+      SQL: '-- Write your SQL query to return column: second_highest\nSELECT MAX(salary) AS second_highest\nFROM salaries;\n',
+    },
+    sqlSeedScript:
+      "CREATE TABLE salaries (id INTEGER PRIMARY KEY, emp_name TEXT, salary INTEGER);\nINSERT INTO salaries VALUES (1, 'Aarav', 100), (2, 'Meera', 200), (3, 'Kabir', 300);",
+    testCases: [
+      {
+        input: '',
+        expectedOutput: 'second_highest\n200',
+        isHidden: false,
+        marksWeight: 40,
+      },
+      {
+        input: "INSERT INTO salaries VALUES (4, 'Neha', 300), (5, 'Riya', 250);",
+        expectedOutput: 'second_highest\n250',
+        isHidden: true,
+        marksWeight: 60,
+      },
+    ],
+  },
 ];
 
 async function main() {
