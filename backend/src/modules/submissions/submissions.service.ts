@@ -2,6 +2,7 @@ import { Verdict } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { getIO } from '../../config/socket';
 import { AppError } from '../../middleware/errorHandler';
+import { AuthTokenPayload } from '../../utils/jwt';
 import { recalculateAttemptScore } from '../assessments/assessments.scoring';
 import { broadcastContestLeaderboardForAttempt } from '../contests/contests.scoring';
 import { recordAcceptedSolveStats } from '../practice/practice.service';
@@ -9,7 +10,43 @@ import { executeTestCase } from './runners';
 import { enqueueSubmission } from './submissions.queue';
 import { RunCodeInput, SubmitCodeInput } from './submissions.schema';
 
-export async function runCode(input: RunCodeInput) {
+async function assertProblemRunAccess(
+  problem: { id: string; isPublic: boolean; createdBy: string },
+  user: AuthTokenPayload,
+  attemptId?: string
+) {
+  if (attemptId) {
+    const attempt = await prisma.assessmentAttempt.findUnique({
+      where: { id: attemptId },
+      include: { assessment: { include: { problems: true } } },
+    });
+    if (!attempt || attempt.userId !== user.userId) {
+      throw new AppError(404, 'Assessment attempt not found.');
+    }
+    if (attempt.status !== 'IN_PROGRESS') {
+      throw new AppError(403, 'Assessment attempt is already closed.');
+    }
+    const durationDeadline = new Date(
+      attempt.startedAt.getTime() + attempt.assessment.durationMins * 60 * 1000
+    );
+    const hardDeadline =
+      durationDeadline < attempt.assessment.endTime ? durationDeadline : attempt.assessment.endTime;
+    if (new Date() > hardDeadline) {
+      throw new AppError(403, 'Assessment time limit has expired.');
+    }
+    const belongsToExam = attempt.assessment.problems.some((ap) => ap.problemId === problem.id);
+    if (!belongsToExam) {
+      throw new AppError(403, 'This problem is not part of your active assessment.');
+    }
+    return;
+  }
+
+  if (!problem.isPublic && user.role !== 'ADMIN' && problem.createdBy !== user.userId) {
+    throw new AppError(403, 'This problem is private to an assessment.');
+  }
+}
+
+export async function runCode(input: RunCodeInput, user: AuthTokenPayload) {
   let timeLimitMs = 2000;
   let memoryLimitKb = 262144;
   let sqlSeedScript: string | null = null;
@@ -23,6 +60,7 @@ export async function runCode(input: RunCodeInput) {
     if (!problem) {
       throw new AppError(404, 'Problem not found.');
     }
+    await assertProblemRunAccess(problem, user, input.attemptId);
     timeLimitMs = problem.timeLimitMs;
     memoryLimitKb = problem.memoryLimitKb;
     sqlSeedScript = problem.sqlSeedScript;
@@ -81,7 +119,7 @@ export async function runCode(input: RunCodeInput) {
   return { mode: 'samples', results };
 }
 
-export async function createSubmission(input: SubmitCodeInput, userId: string) {
+export async function createSubmission(input: SubmitCodeInput, user: AuthTokenPayload) {
   const problem = await prisma.problem.findUnique({
     where: { id: input.problemId },
     include: { _count: { select: { testCases: true } } },
@@ -95,22 +133,11 @@ export async function createSubmission(input: SubmitCodeInput, userId: string) {
     throw new AppError(400, 'This problem has no test cases configured.');
   }
 
-  if (input.attemptId) {
-    const attempt = await prisma.assessmentAttempt.findUnique({
-      where: { id: input.attemptId },
-      include: { assessment: true },
-    });
-    if (!attempt || attempt.userId !== userId) {
-      throw new AppError(404, 'Assessment attempt not found.');
-    }
-    if (attempt.status !== 'IN_PROGRESS') {
-      throw new AppError(403, 'Assessment attempt is already closed.');
-    }
-  }
+  await assertProblemRunAccess(problem, user, input.attemptId);
 
   const submission = await prisma.submission.create({
     data: {
-      userId,
+      userId: user.userId,
       problemId: input.problemId,
       attemptId: input.attemptId ?? null,
       language: input.language,

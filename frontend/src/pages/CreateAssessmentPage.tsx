@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { AxiosError } from 'axios';
 import { Navbar } from '../components/Navbar';
 import { ThemeBackground } from '../components/ThemeBackground';
@@ -226,9 +226,17 @@ export function CreateAssessmentPage() {
             </div>
 
             <div>
-              <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-zinc-300">
-                Select Problems ({Object.keys(selectedIds).length} chosen)
-              </label>
+              <div className="mb-2 flex items-center justify-between">
+                <label className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
+                  Select Problems ({Object.keys(selectedIds).length} chosen)
+                </label>
+                <Link
+                  to="/problems/new?examOnly=true"
+                  className="text-xs font-semibold text-amber-300 hover:underline"
+                >
+                  + Create Private Exam Question
+                </Link>
+              </div>
               <div className="max-h-60 space-y-2 overflow-y-auto rounded-xl border border-white/10 bg-black/35 p-3">
                 {problems.map((p) => {
                   const checked = Boolean(selectedIds[p.id]);
@@ -246,6 +254,11 @@ export function CreateAssessmentPage() {
                         />
                         <span>{p.title}</span>
                         <span className="text-xs text-zinc-500">({p.difficulty})</span>
+                        {!p.isPublic && (
+                          <span className="rounded-full border border-amber-400/30 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                            PRIVATE
+                          </span>
+                        )}
                       </label>
                       {checked && (
                         <input

@@ -1,7 +1,7 @@
 import { FormEvent, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AxiosError } from 'axios';
-import { Plus, Trash2 } from 'lucide-react';
+import { Lock, Plus, Trash2 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { ThemeBackground } from '../components/ThemeBackground';
 import { api } from '../services/api';
@@ -24,16 +24,21 @@ const DEFAULT_STARTER = {
 
 export function CreateProblemPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [title, setTitle] = useState('');
   const [difficulty, setDifficulty] = useState<Difficulty>('EASY');
   const [topicsInput, setTopicsInput] = useState('Arrays, Hashing');
   const [descriptionMd, setDescriptionMd] = useState('');
   const [timeLimitMs, setTimeLimitMs] = useState(2000);
   const [memoryLimitKb, setMemoryLimitKb] = useState(262144);
+  const [isPrivateExamOnly, setIsPrivateExamOnly] = useState(
+    searchParams.get('examOnly') === 'true'
+  );
   const [isSqlProblem, setIsSqlProblem] = useState(false);
   const [sqlSeedScript, setSqlSeedScript] = useState('');
   const [testCases, setTestCases] = useState<TestCaseDraft[]>([
     { input: '', expectedOutput: '', isHidden: false, marksWeight: 20 },
+    { input: '', expectedOutput: '', isHidden: true, marksWeight: 80 },
   ]);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -57,6 +62,13 @@ export function CreateProblemPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
+
+    const hasHidden = testCases.some((tc) => tc.isHidden);
+    if (!hasHidden) {
+      setError('Add at least one Hidden test case so solutions cannot hardcode sample outputs.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const topics = topicsInput
@@ -71,12 +83,13 @@ export function CreateProblemPage() {
         descriptionMd,
         timeLimitMs,
         memoryLimitKb,
+        isPublic: !isPrivateExamOnly,
         starterCodeJson: DEFAULT_STARTER,
         ...(isSqlProblem && sqlSeedScript.trim() ? { sqlSeedScript } : {}),
         testCases,
       });
 
-      navigate(`/problems/${data.problem.slug}`);
+      navigate(isPrivateExamOnly ? '/assessments/new' : `/problems/${data.problem.slug}`);
     } catch (err) {
       const axiosErr = err as AxiosError<{ error?: string }>;
       setError(axiosErr.response?.data?.error ?? 'Failed to create problem.');
@@ -92,7 +105,7 @@ export function CreateProblemPage() {
         <div className="glass-card rounded-2xl p-7">
           <h1 className="text-2xl font-bold text-white">Create Coding / SQL Problem</h1>
           <p className="mt-1 text-sm text-zinc-400">
-            Configure problem statement, execution limits, and sample/hidden test cases.
+            Configure problem statement, visibility, execution limits, and sample/hidden test cases.
           </p>
 
           {error && (
@@ -172,9 +185,26 @@ export function CreateProblemPage() {
               </div>
             </div>
 
+            <div className="rounded-xl border border-amber-400/20 bg-amber-500/5 p-4">
+              <label className="flex items-center gap-2.5 text-sm font-medium text-amber-100">
+                <input
+                  type="checkbox"
+                  checked={isPrivateExamOnly}
+                  onChange={(e) => setIsPrivateExamOnly(e.target.checked)}
+                  className="accent-amber-400"
+                />
+                <Lock className="h-4 w-4 text-amber-300" />
+                Private (Exam-Only — Hide from Student Practice Bank)
+              </label>
+              <p className="mt-1 pl-6 text-xs text-zinc-400">
+                Enable this for exam/test questions so students cannot see or practice them before
+                the exam starts.
+              </p>
+            </div>
+
             <div>
               <label className="mb-1.5 block text-xs font-medium text-zinc-300">
-                Problem Description (Markdown)
+                Problem Description (Markdown supported)
               </label>
               <textarea
                 rows={5}
@@ -210,7 +240,9 @@ export function CreateProblemPage() {
 
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-white">Test Cases</h2>
+                <h2 className="text-sm font-semibold text-white">
+                  Test Cases (at least 1 hidden test required)
+                </h2>
                 <button
                   type="button"
                   onClick={addTestCase}

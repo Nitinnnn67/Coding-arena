@@ -82,22 +82,15 @@ function assertAssessmentVisibility(
 export async function listAssessments(user: AuthTokenPayload) {
   const where =
     user.role === 'ADMIN'
-      ? {}
+      ? { type: 'EXAM' as const }
       : user.orgId
         ? {
-            OR: [
-              { orgId: user.orgId },
-              { orgId: null },
-              { type: 'CONTEST' as const, isIntercollege: true },
-              { createdBy: user.userId },
-            ],
+            type: 'EXAM' as const,
+            OR: [{ orgId: user.orgId }, { orgId: null }, { createdBy: user.userId }],
           }
         : {
-            OR: [
-              { orgId: null },
-              { type: 'CONTEST' as const, isIntercollege: true },
-              { createdBy: user.userId },
-            ],
+            type: 'EXAM' as const,
+            OR: [{ orgId: null }, { createdBy: user.userId }],
           };
 
   const assessments = await prisma.assessment.findMany({
@@ -459,7 +452,15 @@ export async function finalizeAttempt(
   const attempt = await prisma.assessmentAttempt.findUnique({
     where: { id: attemptId },
     include: {
-      assessment: { include: { problems: true } },
+      assessment: {
+        include: {
+          problems: {
+            include: {
+              problem: { select: { _count: { select: { testCases: true } } } },
+            },
+          },
+        },
+      },
       submissions: true,
     },
   });
@@ -502,6 +503,7 @@ export async function finalizeAttempt(
           language: draft.language,
           sourceCode: draft.code,
           verdict: 'PENDING',
+          totalCount: ap.problem._count.testCases,
         },
       });
       await enqueueSubmission(sub.id);

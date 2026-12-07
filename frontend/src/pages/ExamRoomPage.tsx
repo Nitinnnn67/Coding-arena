@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Editor from '@monaco-editor/react';
-import { AlertTriangle, CheckCircle2, Clock, Lock, Play, Send, ShieldAlert } from 'lucide-react';
+import { io } from 'socket.io-client';
+import { AlertTriangle, CheckCircle2, Clock, Lock, Play, Send, ShieldAlert, Trophy } from 'lucide-react';
+import { MarkdownView } from '../components/MarkdownView';
 import { ThemeBackground } from '../components/ThemeBackground';
-import { api } from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import { api, API_ORIGIN } from '../services/api';
 import {
   ExamProblemItem,
   ExamSessionPayload,
   SecurityEventResult,
   TabSwitchPolicy,
 } from '../types/assessment';
-import { ProgrammingLanguage, RunResultItem } from '../types/problem';
+import { ProgrammingLanguage, RunResultItem, SubmissionItem, Verdict } from '../types/problem';
 
 const MONACO_LANG: Record<ProgrammingLanguage, string> = {
   PYTHON: 'python',
@@ -18,6 +21,14 @@ const MONACO_LANG: Record<ProgrammingLanguage, string> = {
   C: 'c',
   CPP: 'cpp',
   SQL: 'sql',
+};
+
+const FALLBACK_STARTER: Record<ProgrammingLanguage, string> = {
+  PYTHON: 'def solve():\n    pass\n\nif __name__ == "__main__":\n    solve()\n',
+  JAVA: 'import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n    }\n}\n',
+  C: '#include <stdio.h>\n\nint main() {\n    return 0;\n}\n',
+  CPP: '#include <iostream>\nusing namespace std;\n\nint main() {\n    return 0;\n}\n',
+  SQL: 'SELECT 1;\n',
 };
 
 const policyDescriptions: Record<TabSwitchPolicy, string> = {
@@ -32,6 +43,7 @@ const policyDescriptions: Record<TabSwitchPolicy, string> = {
 export function ExamRoomPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [session, setSession] = useState<ExamSessionPayload | null>(null);
   const [enteredExam, setEnteredExam] = useState(false);
@@ -45,8 +57,11 @@ export function ExamRoomPage() {
   const [terminatedReason, setTerminatedReason] = useState<string | null>(null);
   const [runResults, setRunResults] = useState<RunResultItem[] | null>(null);
   const [submitStatus, setSubmitStatus] = useState('');
+  const [running, setRunning] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [autosaveStatus, setAutosaveStatus] = useState('Saved');
-  const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [fatalError, setFatalError] = useState('');
 
   const internalClipboardRef = useRef<string>('');
   const prevCodeLenRef = useRef<number>(0);
@@ -69,18 +84,85 @@ export function ExamRoomPage() {
           const defaultLang: ProgrammingLanguage = p.isSqlProblem ? 'SQL' : 'PYTHON';
           initialDrafts[p.id] = saved ?? {
             language: defaultLang,
-            code: p.starterCodeJson?.[defaultLang] ?? '',
+            code: p.starterCodeJson?.[defaultLang] ?? FALLBACK_STARTER[defaultLang],
           };
         }
         setDrafts(initialDrafts);
       })
       .catch((err) => {
-        setError(err?.response?.data?.error ?? 'Unable to enter assessment.');
+        setFatalError(err?.response?.data?.error ?? 'Unable to enter assessment.');
       });
   }, [id]);
 
   const activeProblem: ExamProblemItem | undefined = session?.problems[activeProblemIdx];
   const currentDraft = activeProblem ? drafts[activeProblem.id] : undefined;
+  const isProctored = session?.assessment.type !== 'CONTEST';
+
+  // Reset tracked code length whenever switching problems so Q1 -> Q2 doesn't trigger false BURST_INPUT
+  useEffect(() => {
+    prevCodeLenRef.current = currentDraft?.code.length ?? 0;
+    setRunResults(null);
+    setActionError('');
+  }, [activeProblem?.id]);
+
+  // Live verdict listener via Socket.IO
+  useEffect(() => {
+    if (!user || !session) return;
+    const socket = io(API_ORIGIN || undefined, { path: '/socket.io' });
+    socket.emit('join:user', user.id);
+
+    socket.on(
+      'submission:update',
+      (payload: {
+        submissionId: string;
+        problemId: string;
+        verdict: Verdict;
+        passedCount?: number;
+        totalCount?: number;
+        runtimeMs?: number;
+      }) => {
+        if (payload.problemId !== activeProblem?.id) return;
+        setSubmitStatus(
+          payload.passedCount !== undefined
+            ? `${payload.verdict} (${payload.passedCount}/${payload.totalCount} cases • ${payload.runtimeMs ?? 0}ms)`
+            : payload.verdict
+        );
+        if (payload.verdict !== 'PENDING' && payload.verdict !== 'RUNNING') {
+          setSubmitting(false);
+        }
+      }
+    );
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [user, session, activeProblem?.id]);
+
+  const handleFinalSubmit = useCallback(
+    async (reason = 'MANUAL_SUBMIT') => {
+      if (!session || terminatedReason) return;
+      try {
+        await api.post(`/assessments/attempts/${session.attempt.id}/submit`, {
+          reason,
+          drafts: draftsRef.current,
+        });
+        setTerminatedReason(
+          reason === 'TIME_UP'
+            ? 'Time expired — your assessment has been submitted.'
+            : 'Your assessment has been submitted successfully.'
+        );
+        if (document.fullscreenElement) {
+          void document.exitFullscreen().catch(() => {});
+        }
+      } catch (err: unknown) {
+        setActionError(
+          (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
+            'Submit failed.'
+        );
+      }
+    },
+    [session, terminatedReason]
+  );
 
   // Countdown timer
   useEffect(() => {
@@ -96,7 +178,7 @@ export function ExamRoomPage() {
       });
     }, 1000);
     return () => clearInterval(timer);
-  }, [enteredExam, terminatedReason, session]);
+  }, [enteredExam, terminatedReason, session, handleFinalSubmit]);
 
   // 12-second autosave loop
   useEffect(() => {
@@ -128,7 +210,7 @@ export function ExamRoomPage() {
         | 'BURST_INPUT',
       metadata: Record<string, unknown> = {}
     ) => {
-      if (!session || terminatedReason) return;
+      if (!session || terminatedReason || !isProctored) return;
       try {
         const { data } = await api.post<SecurityEventResult>(
           `/assessments/attempts/${session.attempt.id}/security-event`,
@@ -149,12 +231,12 @@ export function ExamRoomPage() {
         // Non-fatal
       }
     },
-    [session, terminatedReason]
+    [session, terminatedReason, isProctored]
   );
 
-  // Tab-switch, blur, fullscreen exit listeners
+  // Tab-switch, blur, fullscreen exit listeners (active only in proctored exams/assessments)
   useEffect(() => {
-    if (!enteredExam || terminatedReason || !session) return;
+    if (!enteredExam || terminatedReason || !session || !isProctored) return;
 
     const onVisibilityChange = () => {
       if (document.hidden) {
@@ -181,35 +263,17 @@ export function ExamRoomPage() {
       window.removeEventListener('blur', onBlur);
       document.removeEventListener('fullscreenchange', onFullscreenChange);
     };
-  }, [enteredExam, terminatedReason, session, reportSecurityEvent]);
+  }, [enteredExam, terminatedReason, session, isProctored, reportSecurityEvent]);
 
-  const handleEnterFullscreen = async () => {
-    try {
-      await document.documentElement.requestFullscreen();
-    } catch {
-      // Browser may decline fullscreen if blocked by policy; still enter exam
+  const handleEnterWorkspace = async () => {
+    if (isProctored) {
+      try {
+        await document.documentElement.requestFullscreen();
+      } catch {
+        // Browser may decline fullscreen; still allow entering exam
+      }
     }
     setEnteredExam(true);
-  };
-
-  const handleFinalSubmit = async (reason = 'MANUAL_SUBMIT') => {
-    if (!session || terminatedReason) return;
-    try {
-      await api.post(`/assessments/attempts/${session.attempt.id}/submit`, {
-        reason,
-        drafts: draftsRef.current,
-      });
-      setTerminatedReason(
-        reason === 'TIME_UP'
-          ? 'Time expired — your assessment has been submitted.'
-          : 'Your assessment has been submitted successfully.'
-      );
-      if (document.fullscreenElement) {
-        void document.exitFullscreen().catch(() => {});
-      }
-    } catch (err: unknown) {
-      setError((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Submit failed.');
-    }
   };
 
   const handleCodeChange = (nextCode: string) => {
@@ -217,8 +281,7 @@ export function ExamRoomPage() {
     const delta = nextCode.length - prevCodeLenRef.current;
     prevCodeLenRef.current = nextCode.length;
 
-    // Suspicious burst-input detection when >150 chars appear at once without recent internal paste
-    if (delta > 150 && Date.now() - lastInternalPasteAtRef.current > 1000) {
+    if (isProctored && delta > 150 && Date.now() - lastInternalPasteAtRef.current > 1000) {
       void reportSecurityEvent('BURST_INPUT', { charsAdded: delta, problemId: activeProblem.id });
     }
 
@@ -229,22 +292,33 @@ export function ExamRoomPage() {
   };
 
   const handleRunSample = async () => {
-    if (!activeProblem || !currentDraft) return;
+    if (!activeProblem || !currentDraft || !session) return;
+    setRunning(true);
+    setActionError('');
     setSubmitStatus('');
     try {
       const { data } = await api.post<{ results: RunResultItem[] }>('/submissions/run', {
         problemId: activeProblem.id,
+        attemptId: session.attempt.id,
         language: currentDraft.language,
         sourceCode: currentDraft.code,
       });
       setRunResults(data.results);
-    } catch {
-      setError('Run failed.');
+    } catch (err: unknown) {
+      setActionError(
+        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
+          'Run failed.'
+      );
+    } finally {
+      setRunning(false);
     }
   };
 
   const handleSubmitProblem = async () => {
     if (!activeProblem || !currentDraft || !session) return;
+    setSubmitting(true);
+    setActionError('');
+    setSubmitStatus('PENDING — evaluating hidden tests...');
     try {
       const { data } = await api.post<{ submission: { id: string } }>('/submissions/submit', {
         problemId: activeProblem.id,
@@ -252,26 +326,49 @@ export function ExamRoomPage() {
         sourceCode: currentDraft.code,
         attemptId: session.attempt.id,
       });
-      setSubmitStatus(`Submitted (ID ${data.submission.id.slice(0, 8)}) — evaluating hidden tests...`);
+
+      const poll = setInterval(async () => {
+        try {
+          const res = await api.get<{ submission: SubmissionItem }>(
+            `/submissions/${data.submission.id}`
+          );
+          const s = res.data.submission;
+          if (s.verdict !== 'PENDING' && s.verdict !== 'RUNNING') {
+            clearInterval(poll);
+            setSubmitStatus(
+              `${s.verdict} (${s.passedCount}/${s.totalCount} cases • ${s.runtimeMs ?? 0}ms)`
+            );
+            setSubmitting(false);
+          }
+        } catch {
+          clearInterval(poll);
+          setSubmitting(false);
+        }
+      }, 1500);
     } catch (err: unknown) {
-      setError((err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Submit failed.');
+      setSubmitting(false);
+      setSubmitStatus('');
+      setActionError(
+        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
+          'Submit failed.'
+      );
     }
   };
 
-  if (error) {
+  if (fatalError) {
     return (
       <ThemeBackground>
         <div className="mx-auto max-w-lg px-6 py-20">
           <div className="glass-card rounded-2xl p-8 text-center">
             <ShieldAlert className="mx-auto h-10 w-10 text-rose-400" />
             <h1 className="mt-4 text-xl font-bold text-white">Assessment Unavailable</h1>
-            <p className="mt-2 text-sm text-zinc-400">{error}</p>
+            <p className="mt-2 text-sm text-zinc-400">{fatalError}</p>
             <button
               type="button"
-              onClick={() => navigate('/assessments')}
+              onClick={() => navigate(-1)}
               className="mt-6 rounded-xl bg-amber-400 px-5 py-2 text-sm font-semibold text-zinc-950"
             >
-              Back to Assessments
+              Go Back
             </button>
           </div>
         </div>
@@ -282,28 +379,33 @@ export function ExamRoomPage() {
   if (!session) {
     return (
       <ThemeBackground>
-        <div className="p-16 text-center text-sm text-zinc-400">Loading exam environment...</div>
+        <div className="p-16 text-center text-sm text-zinc-400">Loading workspace...</div>
       </ThemeBackground>
     );
   }
 
   if (terminatedReason) {
+    const backPath = isProctored ? '/assessments' : `/contests/${session.assessment.id}`;
     return (
       <ThemeBackground>
         <div className="mx-auto max-w-lg px-6 py-20">
           <div className="glass-card rounded-2xl p-8 text-center">
             <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-400" />
-            <h1 className="mt-4 text-2xl font-bold text-white">Assessment Closed</h1>
+            <h1 className="mt-4 text-2xl font-bold text-white">
+              {isProctored ? 'Assessment Closed' : 'Contest Attempt Submitted'}
+            </h1>
             <p className="mt-2 text-sm text-zinc-300">{terminatedReason}</p>
-            <p className="mt-3 text-xs text-zinc-500">
-              Recorded behavioural events: {violationCount}
-            </p>
+            {isProctored && (
+              <p className="mt-3 text-xs text-zinc-500">
+                Recorded behavioural events: {violationCount}
+              </p>
+            )}
             <button
               type="button"
-              onClick={() => navigate('/assessments')}
+              onClick={() => navigate(backPath)}
               className="mt-6 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-5 py-2.5 text-sm font-semibold text-zinc-950"
             >
-              Return to Assessments
+              {isProctored ? 'Return to Assessments' : 'View Live Contest Scoreboard'}
             </button>
           </div>
         </div>
@@ -321,19 +423,21 @@ export function ExamRoomPage() {
             </span>
             <h1 className="mt-4 text-2xl font-bold text-white">{session.assessment.title}</h1>
             <p className="mt-2 text-sm text-zinc-300">
-              {policyDescriptions[session.assessment.tabSwitchPolicy]}
+              {isProctored
+                ? policyDescriptions[session.assessment.tabSwitchPolicy]
+                : 'Open coding competition — solve problems and submit before the timer ends.'}
             </p>
             <ul className="mt-4 list-disc space-y-1.5 pl-5 text-xs text-zinc-400">
               <li>Questions: {session.problems.length}</li>
               <li>Code is autosaved every 12 seconds.</li>
-              <li>Clipboard restrictions &amp; burst-input logging are active.</li>
+              {isProctored && <li>Clipboard restrictions &amp; burst-input logging are active.</li>}
             </ul>
             <button
               type="button"
-              onClick={handleEnterFullscreen}
+              onClick={handleEnterWorkspace}
               className="mt-6 w-full rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 py-3 text-sm font-semibold text-zinc-950"
             >
-              Enter Fullscreen &amp; Begin Assessment
+              {isProctored ? 'Enter Fullscreen & Begin Assessment' : 'Enter Contest Workspace'}
             </button>
           </div>
         </div>
@@ -348,7 +452,11 @@ export function ExamRoomPage() {
     <ThemeBackground>
       <header className="glass-nav sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 px-6 py-3">
         <div className="flex items-center gap-3">
-          <Lock className="h-4 w-4 text-amber-300" />
+          {isProctored ? (
+            <Lock className="h-4 w-4 text-amber-300" />
+          ) : (
+            <Trophy className="h-4 w-4 text-amber-300" />
+          )}
           <span className="text-sm font-bold text-white">{session.assessment.title}</span>
           <span className="text-xs text-zinc-400">({autosaveStatus})</span>
         </div>
@@ -358,15 +466,17 @@ export function ExamRoomPage() {
             <Clock className="h-3.5 w-3.5" />
             {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
           </span>
-          <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-zinc-300">
-            Violations: {violationCount}
-          </span>
+          {isProctored && (
+            <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-zinc-300">
+              Violations: {violationCount}
+            </span>
+          )}
           <button
             type="button"
             onClick={() => void handleFinalSubmit('MANUAL_SUBMIT')}
             className="rounded-xl bg-emerald-500 px-4 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
           >
-            Finish &amp; Submit Exam
+            {isProctored ? 'Finish & Submit Exam' : 'Finish Contest'}
           </button>
         </div>
       </header>
@@ -381,7 +491,7 @@ export function ExamRoomPage() {
               type="button"
               onClick={() => {
                 setWarningModal(null);
-                if (!document.fullscreenElement) {
+                if (isProctored && !document.fullscreenElement) {
                   void document.documentElement.requestFullscreen().catch(() => {});
                 }
               }}
@@ -414,13 +524,16 @@ export function ExamRoomPage() {
             </div>
 
             <h2 className="text-xl font-bold text-white">{activeProblem.title}</h2>
-            <div className="mt-3 whitespace-pre-wrap text-sm text-zinc-300">
-              {activeProblem.descriptionMd}
+            <div className="mt-3">
+              <MarkdownView content={activeProblem.descriptionMd} />
             </div>
 
             <div className="mt-5 space-y-2">
               {activeProblem.sampleTestCases.map((tc, i) => (
-                <div key={tc.id} className="rounded-xl border border-white/10 bg-black/40 p-3 font-mono text-xs">
+                <div
+                  key={tc.id}
+                  className="rounded-xl border border-white/10 bg-black/40 p-3 font-mono text-xs"
+                >
                   <div className="text-zinc-400">Sample #{i + 1}</div>
                   <div className="mt-1 text-zinc-200">Input: {tc.input || '(empty)'}</div>
                   <div className="mt-1 text-emerald-300">Expected: {tc.expectedOutput}</div>
@@ -432,6 +545,7 @@ export function ExamRoomPage() {
           <section
             className="glass-card rounded-2xl p-4 lg:col-span-7"
             onPaste={(e) => {
+              if (!isProctored) return;
               const pastedText = e.clipboardData?.getData('text') ?? '';
               if (pastedText && pastedText === internalClipboardRef.current) {
                 lastInternalPasteAtRef.current = Date.now();
@@ -448,16 +562,25 @@ export function ExamRoomPage() {
               if (sel) internalClipboardRef.current = sel;
             }}
           >
+            {actionError && (
+              <div className="mb-3 rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+                {actionError}
+              </div>
+            )}
+
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <select
                 value={currentDraft.language}
                 onChange={(e) => {
                   const nextLang = e.target.value as ProgrammingLanguage;
+                  const nextCode =
+                    activeProblem.starterCodeJson?.[nextLang] ?? FALLBACK_STARTER[nextLang];
+                  prevCodeLenRef.current = nextCode.length;
                   setDrafts((prev) => ({
                     ...prev,
                     [activeProblem.id]: {
                       language: nextLang,
-                      code: activeProblem.starterCodeJson?.[nextLang] ?? currentDraft.code,
+                      code: nextCode,
                     },
                   }));
                 }}
@@ -478,17 +601,21 @@ export function ExamRoomPage() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
+                  disabled={running}
                   onClick={handleRunSample}
-                  className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-semibold text-white"
+                  className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
                 >
-                  <Play className="h-3.5 w-3.5 text-amber-300" /> Run Sample
+                  <Play className="h-3.5 w-3.5 text-amber-300" />
+                  {running ? 'Running...' : 'Run Sample'}
                 </button>
                 <button
                   type="button"
+                  disabled={submitting}
                   onClick={handleSubmitProblem}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-1.5 text-xs font-semibold text-zinc-950"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-1.5 text-xs font-semibold text-zinc-950 disabled:opacity-50"
                 >
-                  <Send className="h-3.5 w-3.5" /> Submit Q{activeProblemIdx + 1}
+                  <Send className="h-3.5 w-3.5" />
+                  {submitting ? 'Evaluating...' : `Submit Q${activeProblemIdx + 1}`}
                 </button>
               </div>
             </div>
@@ -506,14 +633,17 @@ export function ExamRoomPage() {
 
             {submitStatus && (
               <div className="mt-3 rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-200">
-                {submitStatus}
+                Latest Q{activeProblemIdx + 1} Verdict: {submitStatus}
               </div>
             )}
 
             {runResults && (
               <div className="mt-3 space-y-2">
                 {runResults.map((r, i) => (
-                  <div key={i} className="rounded-lg border border-white/10 bg-black/45 p-2.5 font-mono text-xs">
+                  <div
+                    key={i}
+                    className="rounded-lg border border-white/10 bg-black/45 p-2.5 font-mono text-xs"
+                  >
                     <div>
                       Sample #{i + 1}: {r.verdict} ({r.runtimeMs} ms)
                     </div>

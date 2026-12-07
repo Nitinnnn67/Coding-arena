@@ -96,21 +96,19 @@ export async function getProblemBySlug(
   }
 
   const canSeeHidden =
-    includeHidden &&
-    user &&
-    (user.role === 'ADMIN' ||
-      user.role === 'FACULTY' ||
-      user.role === 'RECRUITER' ||
-      problem.createdBy === user.userId);
+    Boolean(user) &&
+    (user!.role === 'ADMIN' || problem.createdBy === user!.userId);
 
   if (!problem.isPublic && !canSeeHidden) {
     throw new AppError(403, 'This problem is private.');
   }
 
+  const exposeHidden = includeHidden && canSeeHidden;
+
   return {
     ...problem,
     isSqlProblem: Boolean(problem.sqlSeedScript),
-    testCases: canSeeHidden
+    testCases: exposeHidden
       ? problem.testCases
       : problem.testCases.filter((tc) => !tc.isHidden),
     hiddenTestCount: problem.testCases.filter((tc) => tc.isHidden).length,

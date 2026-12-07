@@ -10,7 +10,7 @@ import {
 export async function runCodeHandler(req: Request, res: Response, next: NextFunction) {
   try {
     const parsed = runCodeSchema.parse(req.body);
-    const result = await runCode(parsed);
+    const result = await runCode(parsed, req.user!);
     res.json(result);
   } catch (err) {
     next(err);
@@ -20,7 +20,7 @@ export async function runCodeHandler(req: Request, res: Response, next: NextFunc
 export async function submitCodeHandler(req: Request, res: Response, next: NextFunction) {
   try {
     const parsed = submitCodeSchema.parse(req.body);
-    const submission = await createSubmission(parsed, req.user!.userId);
+    const submission = await createSubmission(parsed, req.user!);
     res.status(202).json({ submission });
   } catch (err) {
     next(err);

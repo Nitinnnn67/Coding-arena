@@ -4,6 +4,8 @@ import os from 'os';
 import path from 'path';
 import { ExecutionRequest, ExecutionResult, normalizeOutput } from './types';
 
+const MAX_OUTPUT_BYTES = 262144; // 256 KB cap per stream
+
 function runProcess(
   command: string,
   args: string[],
@@ -13,7 +15,13 @@ function runProcess(
 ): Promise<{ stdout: string; stderr: string; exitCode: number | null; timedOut: boolean; runtimeMs: number }> {
   return new Promise((resolve, reject) => {
     const started = Date.now();
-    const child = spawn(command, args, { cwd, windowsHide: true });
+    const safeEnv: NodeJS.ProcessEnv = {
+      PATH: process.env.PATH,
+      TMP: os.tmpdir(),
+      TEMP: os.tmpdir(),
+      ...(process.env.SYSTEMROOT ? { SYSTEMROOT: process.env.SYSTEMROOT } : {}),
+    };
+    const child = spawn(command, args, { cwd, windowsHide: true, env: safeEnv });
     let stdout = '';
     let stderr = '';
     let timedOut = false;
@@ -24,10 +32,16 @@ function runProcess(
     }, timeoutMs);
 
     child.stdout.on('data', (chunk: Buffer) => {
-      stdout += chunk.toString();
+      if (stdout.length < MAX_OUTPUT_BYTES) {
+        stdout += chunk.toString().slice(0, MAX_OUTPUT_BYTES - stdout.length);
+      } else {
+        child.kill('SIGKILL');
+      }
     });
     child.stderr.on('data', (chunk: Buffer) => {
-      stderr += chunk.toString();
+      if (stderr.length < MAX_OUTPUT_BYTES) {
+        stderr += chunk.toString().slice(0, MAX_OUTPUT_BYTES - stderr.length);
+      }
     });
     child.on('error', (err) => {
       clearTimeout(timer);

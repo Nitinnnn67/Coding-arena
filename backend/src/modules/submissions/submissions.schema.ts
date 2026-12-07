@@ -4,6 +4,7 @@ const languageEnum = z.enum(['PYTHON', 'JAVA', 'C', 'CPP', 'SQL']);
 
 export const runCodeSchema = z.object({
   problemId: z.string().uuid().optional(),
+  attemptId: z.string().uuid().optional(),
   language: languageEnum,
   sourceCode: z.string().min(1, 'Source code cannot be empty').max(65536),
   customInput: z.string().optional(),

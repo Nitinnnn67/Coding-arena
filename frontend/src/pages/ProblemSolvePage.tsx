@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import Editor from '@monaco-editor/react';
 import { io } from 'socket.io-client';
 import { Play, Send, CheckCircle2, XCircle, Clock, Terminal } from 'lucide-react';
+import { MarkdownView } from '../components/MarkdownView';
 import { Navbar } from '../components/Navbar';
 import { ThemeBackground } from '../components/ThemeBackground';
 import { useAuth } from '../context/AuthContext';
@@ -241,9 +242,7 @@ export function ProblemSolvePage() {
                     </div>
                   </div>
 
-                  <div className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-300">
-                    {problem.descriptionMd}
-                  </div>
+                  <MarkdownView content={problem.descriptionMd} />
 
                   {problem.sqlSeedScript && (
                     <div className="rounded-xl border border-white/10 bg-black/40 p-3">
@@ -417,6 +416,11 @@ export function ProblemSolvePage() {
                         </div>
                         {res.stdout && (
                           <div className="mt-1 text-zinc-200">Output: {res.stdout}</div>
+                        )}
+                        {!res.passed && res.expectedOutput !== undefined && (
+                          <div className="mt-0.5 text-emerald-300">
+                            Expected: {res.expectedOutput}
+                          </div>
                         )}
                         {res.stderr && (
                           <div className="mt-1 text-rose-300">Error: {res.stderr}</div>
